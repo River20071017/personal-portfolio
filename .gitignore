@@ -19,3 +19,6 @@ supabase/.temp/
 .DS_Store
 Thumbs.db
 node_modules/
+
+# 图片原图备份（不入库，网页用压缩版）
+assets/_orig/

@@ -165,7 +165,7 @@ a {
    滚动临近时卡片以中心为原点缩放：贴近边缘分离缩小，居中时充满屏幕 */
 #projects {
   position: relative;
-  background: url("assets/img/projects-bg.jpg") center / cover no-repeat;
+  background: url("assets/img/projects-bg.jpg?v=2") center / cover no-repeat;
   min-height: 100vh;
   display: flex;
   align-items: stretch;
@@ -295,7 +295,7 @@ main {
   align-items: flex-start;
   justify-content: center;
   text-align: left;
-  background-image: url("assets/img/hero-bg.jpg");
+  background-image: url("assets/img/hero-bg.jpg?v=2");
   background-size: cover;
   background-position: center;
   color: #fff;
@@ -1138,7 +1138,7 @@ main {
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: url("assets/img/entry-gate.jpg");
+  background-image: url("assets/img/entry-gate.jpg?v=2");
   background-size: cover;
   background-position: center;
   transition: transform 1s cubic-bezier(0.7, 0, 0.3, 1), opacity 1s ease;
