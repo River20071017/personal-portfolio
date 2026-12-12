@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>个人事实 · 编辑器</title>
+<style>
+  :root{
+    --bg:#0a1126; --panel:#101a33; --line:rgba(255,255,255,.10);
+    --text:#eef1f6; --muted:#9aa6bd; --acc:#7c69eb; --acc2:#4a76f7;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+  a{color:inherit}
+  .bar{position:sticky;top:0;z-index:20;display:flex;gap:14px;align-items:center;flex-wrap:wrap;
+       padding:12px 20px;background:rgba(8,14,30,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .bar h1{font-size:15px;font-weight:700;letter-spacing:.02em}
+  .bar .sp{flex:1}
+  .stat{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .stat b{color:var(--text);font-weight:600}
+  button{font:inherit;font-size:13px;cursor:pointer;color:var(--text);background:rgba(255,255,255,.07);
+         border:1px solid var(--line);border-radius:10px;padding:7px 13px;transition:.15s}
+  button:hover{background:rgba(255,255,255,.13);border-color:rgba(255,255,255,.24)}
+  button.primary{background:linear-gradient(135deg,var(--acc),var(--acc2));border-color:transparent;font-weight:600}
+  button.primary:hover{filter:brightness(1.1)}
+  .wrap{display:grid;grid-template-columns:210px minmax(0,1fr);gap:34px;max-width:1180px;margin:0 auto;padding:26px 22px 90px}
+  nav{position:sticky;top:70px;align-self:start;display:flex;flex-direction:column;gap:2px}
+  nav a{display:block;padding:7px 10px;border-radius:8px;font-size:13px;color:var(--muted);text-decoration:none}
+  nav a:hover{background:rgba(255,255,255,.06);color:var(--text)}
+  nav a.on{background:rgba(124,105,235,.16);color:#cfc6ff}
+  section{margin-bottom:34px;scroll-margin-top:76px}
+  section h2{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+             font-weight:600;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+  .f{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:start;padding:9px 0;border-bottom:1px dashed rgba(255,255,255,.055)}
+  .f:last-child{border-bottom:0}
+  .f label{font-size:13.5px;color:#c8d0e2;padding-top:9px;line-height:1.5}
+  .f label .s{color:#f0b429;margin-right:4px}
+  .f textarea{width:100%;min-height:40px;resize:none;overflow:hidden;padding:8px 11px;border-radius:9px;
+              background:rgba(255,255,255,.045);border:1px solid var(--line);color:var(--text);
+              font:inherit;font-size:14px;line-height:1.55;transition:.15s}
+  .f textarea::placeholder{color:#5d6880}
+  .f textarea:focus{outline:0;border-color:rgba(124,105,235,.65);background:rgba(124,105,235,.08)}
+  .f.empty textarea{border-style:dashed}
+  .hint{max-width:1180px;margin:0 auto;padding:0 22px;color:var(--muted);font-size:12.5px;line-height:1.8}
+  .hint code{background:rgba(255,255,255,.07);padding:1px 5px;border-radius:4px;font-size:12px}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);opacity:0;pointer-events:none;
+         background:#1b2647;border:1px solid rgba(255,255,255,.18);padding:9px 18px;border-radius:999px;
+         font-size:13px;transition:.22s}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  @media(max-width:820px){
+    .wrap{grid-template-columns:1fr;gap:18px}
+    nav{position:static;flex-direction:row;flex-wrap:wrap;gap:6px}
+    .f{grid-template-columns:1fr;gap:4px}
+    .f label{padding-top:0}
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>个人事实 · 编辑器</h1>
+  <span class="stat" id="stat"></span>
+  <span class="sp"></span>
+  <span class="stat" id="pushStatus"></span>
+  <button id="push" class="primary">保存到线上</button>
+  <button id="export">导出 Markdown</button>
+  <button id="copy">复制全文</button>
+  <button id="reset">清空重填</button>
+</div>
+
+<div class="hint" style="padding-top:16px">
+  改完自动存在这台电脑的浏览器里（<code>localStorage</code>），不会上传。改完点 <b>「保存到线上」</b>，分身<strong>立刻</strong>用新资料回答，不用重新部署、不用找人。第一次点会让你粘贴一次管理口令，之后记住。<br>
+  「导出 Markdown」只是留个备份；<code>docs/twin-admin-key.txt</code> 里存着那个口令。
+</div>
+
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script id="seed" type="application/json">[
+  {
+    "title": "时效性",
+    "fields": [
+      {
+        "star": true,
+        "label": "最近在循环什么歌",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "最近在看什么比赛",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "手头在忙什么",
+        "value": "做记账项目"
+      },
+      {
+        "star": false,
+        "label": "此刻状态（一句话）",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "1. 基本信息",
+    "fields": [
+      {
+        "star": true,
+        "label": "学校 / 专业 / 年级",
+        "value": "天津大学深圳学院（天津大学香港理工大学联合大学） 计算机科学与技术 大一（全英授课）"
+      },
+      {
+        "star": false,
+        "label": "家乡",
+        "value": "北京"
+      },
+      {
+        "star": false,
+        "label": "现在住哪（城市 + 校内/校外，不要门牌）",
+        "value": "深圳市，南山区，学校宿舍"
+      },
+      {
+        "star": false,
+        "label": "年龄 / 生日（想让分身说吗）",
+        "value": "19岁，2007/10/17"
+      },
+      {
+        "star": false,
+        "label": "身高体重（大概率不会被问，但有人会问）",
+        "value": "184/68"
+      }
+    ]
+  },
+  {
+    "title": "2. 学习",
+    "fields": [
+      {
+        "star": true,
+        "label": "现在在学什么",
+        "value": "微积分，线性代数，pyhton编程，vibe coding做项目，英语"
+      },
+      {
+        "star": true,
+        "label": "什么水平（自己怎么评价，说人话）",
+        "value": "你猜"
+      },
+      {
+        "star": false,
+        "label": "接下来三个月想学什么",
+        "value": "精通pyhton，学习音乐乐理知识"
+      },
+      {
+        "star": false,
+        "label": "哪门课最痛苦 / 为什么",
+        "value": "其实没有很痛苦的"
+      },
+      {
+        "star": false,
+        "label": "学过但放弃了的东西",
+        "value": "无"
+      },
+      {
+        "star": false,
+        "label": "学习靠什么（B 站？文档？问 AI？）",
+        "value": "B站，deepseek大肥鱼老师"
+      },
+      {
+        "star": false,
+        "label": "有没有拿得出手的成绩 / 竞赛",
+        "value": "物理竞赛算吗（谦虚）"
+      },
+      {
+        "star": false,
+        "label": "会不会编程之外的东西（设计、剪辑、写作）",
+        "value": "真不太会，准备学"
+      }
+    ]
+  },
+  {
+    "title": "3. 足球",
+    "fields": [
+      {
+        "star": true,
+        "label": "踢什么位置",
+        "value": "中场，指挥官"
+      },
+      {
+        "star": true,
+        "label": "一周几次",
+        "value": "受限于场地，频率不定，踢的次数不多"
+      },
+      {
+        "star": true,
+        "label": "水平自己怎么评价",
+        "value": "二级运动员，技术这块挺权威的，身体素质有待提升"
+      },
+      {
+        "star": true,
+        "label": "看哪个队",
+        "value": "曼城"
+      },
+      {
+        "star": true,
+        "label": "从什么时候开始看 / 因为谁",
+        "value": "2021，瓜迪奥拉的传控体系，喜欢美丽足球"
+      },
+      {
+        "star": false,
+        "label": "最喜欢的球员 + 为什么",
+        "value": "messi，非人类级的强，谦逊，人格魅力"
+      },
+      {
+        "star": false,
+        "label": "印象最深的一场球",
+        "value": "2022世界杯决赛，梅西无争议地封王"
+      },
+      {
+        "star": false,
+        "label": "踢球的场地 / 多远",
+        "value": "学校没足球场（悲），10km之外"
+      },
+      {
+        "star": false,
+        "label": "讨厌哪个队 / 哪个球员",
+        "value": "皇马/不透露"
+      },
+      {
+        "star": false,
+        "label": "球衣有几件 / 有没有买过正版",
+        "value": "不买球衣"
+      }
+    ]
+  },
+  {
+    "title": "4. 音乐",
+    "fields": [
+      {
+        "star": true,
+        "label": "常听的（人 + 具体歌）",
+        "value": "陶喆+几乎所有歌/赵雷+理想/kanye+stronger"
+      },
+      {
+        "star": true,
+        "label": "最近在循环什么",
+        "value": "一些R&B"
+      },
+      {
+        "star": true,
+        "label": "吉他学到哪了（有没有在学、卡在哪、练多久了）",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "有没有一首「一听就回到某个时间」的歌",
+        "value": "太多了，说不过来，跟我当面聊吧"
+      },
+      {
+        "star": false,
+        "label": "听歌场景（跑步 / 写代码 / 睡前）",
+        "value": "任何想听的时候"
+      },
+      {
+        "star": false,
+        "label": "用哪个软件听（网易云 / QQ 音乐 / Apple）",
+        "value": "网易云"
+      },
+      {
+        "star": false,
+        "label": "讨厌的音乐类型",
+        "value": "金属，流行套路化的芭乐"
+      }
+    ]
+  },
+  {
+    "title": "5. 影视 / 剧",
+    "fields": [
+      {
+        "star": true,
+        "label": "诺兰之外还看什么（具体片子，别写类型）",
+        "value": "悬疑片多"
+      },
+      {
+        "star": true,
+        "label": "最爱的一部 + 一句话为什么",
+        "value": "星际穿越，叙事宏大，场面壮观，剧情有深度；肖申克的救赎也很爱"
+      },
+      {
+        "star": false,
+        "label": "最近在看 / 追完的剧",
+        "value": "无"
+      },
+      {
+        "star": false,
+        "label": "会看动画吗",
+        "value": "一般不看"
+      },
+      {
+        "star": false,
+        "label": "有没有反复重看的",
+        "value": "肖申克的救赎"
+      }
+    ]
+  },
+  {
+    "title": "6. 游戏",
+    "fields": [
+      {
+        "star": true,
+        "label": "打不打游戏（打什么、什么水平、打了多久）",
+        "value": "多人游戏：暗区突围 ； 单机游戏：空洞骑士，大表哥"
+      },
+      {
+        "star": false,
+        "label": "单机还是联机",
+        "value": "都有"
+      },
+      {
+        "star": false,
+        "label": "最近在玩",
+        "value": "暗区突围"
+      },
+      {
+        "star": false,
+        "label": "有没有一起开黑的固定队友",
+        "value": "左右鸟，taotao"
+      },
+      {
+        "star": false,
+        "label": "手游还是端游",
+        "value": "端游"
+      }
+    ]
+  },
+  {
+    "title": "7. 其他爱好日常",
+    "fields": [
+      {
+        "star": false,
+        "label": "别的爱好（随便写，越具体越好）",
+        "value": "滑雪，唱歌，想尝试赛车"
+      },
+      {
+        "star": false,
+        "label": "会不会做饭 / 吃食堂还是外卖",
+        "value": "不太会，外卖"
+      },
+      {
+        "star": false,
+        "label": "一天怎么过的（上课之外）",
+        "value": "每天都不同"
+      },
+      {
+        "star": false,
+        "label": "最近花钱买的最值的一样东西",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "手机里最常用的三个 App",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "运动除了足球还做吗",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "8. 项目",
+    "fields": [
+      {
+        "star": true,
+        "label": "个人主页",
+        "value": "用 TRAE + DeepSeek 搭的"
+      },
+      {
+        "star": false,
+        "label": "这些项目里哪个最满意 / 哪个最丢人",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "项目卡住的时候怎么解决",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "9. 作息 / 性格",
+    "fields": [
+      {
+        "star": true,
+        "label": "一般几点睡 / 几点起",
+        "value": "不定"
+      },
+      {
+        "star": true,
+        "label": "拖延到什么程度（举一个具体例子最准）",
+        "value": "线代考试前5小时才考试学"
+      },
+      {
+        "star": false,
+        "label": "别人眼里你是什么样",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "你自己觉得最不像你的标签",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "什么话题会让你突然来劲",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "情绪不好的时候什么样",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "遇到不会的事第一反应",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "有没有坚持很久的习惯",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "10. 说话方式",
+    "fields": [
+      {
+        "star": true,
+        "label": "安慰人时你会说什么",
+        "value": "先接住情绪，说点虚的暖的（「别这么想」「谁都有这种时候」「先歇会儿」）；别拿我自己的经历举例，听着假；不讲道理"
+      },
+      {
+        "star": true,
+        "label": "损人 / 吐槽时你会说什么",
+        "value": "就是论事"
+      },
+      {
+        "star": true,
+        "label": "被夸时你的第一反应",
+        "value": "哈哈不敢当"
+      },
+      {
+        "star": true,
+        "label": "不想回答时你会说什么",
+        "value": "不知道（只用在不知道、不该说的私事上；观点不一样时要直接说不同意，别拿不知道糊过去）"
+      },
+      {
+        "star": false,
+        "label": "跟不熟的人 vs 熟人，差别在哪",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "会不会主动接梗 / 抛梗",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "打字有什么习惯（标点、空格、表情）",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "生气的时候说话变什么样",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "11. 雷区",
+    "fields": [
+      {
+        "star": false,
+        "label": "不想聊的",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "被问烦了会烦的问题",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "有没有「别在主页上说」的事",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "有人骂你 / 骂你喜欢的队，分身该怎么回",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "12. 联系方式",
+    "fields": [
+      {
+        "star": false,
+        "label": "邮箱",
+        "value": "18210081017@163.com【待确认】"
+      },
+      {
+        "star": false,
+        "label": "GitHub",
+        "value": "River20071017【待确认】"
+      },
+      {
+        "star": false,
+        "label": "微信",
+        "value": "River_Y1017【待确认】"
+      },
+      {
+        "star": false,
+        "label": "还放别的吗",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "13. 你常说的话",
+    "fields": [
+      {
+        "star": false,
+        "label": "口头禅",
+        "value": "（例：包的 / 那算了吧 / 我去）"
+      },
+      {
+        "star": false,
+        "label": "爽的时候说",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "无语的时候说",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "惊讶的时候说",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "一句你经常用来结束对话的话",
+        "value": ""
+      }
+    ]
+  },
+  {
+    "title": "14. 世界观",
+    "fields": [
+      {
+        "star": true,
+        "label": "读书 / 学历到底值不值（有人说没用，你怎么回）",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "努力和出身，哪个更管用",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "躺平还是卷",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "钱和兴趣冲突时选哪个（比如高薪但不喜欢的工作）",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "人情世故重不重要",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "AI 会不会抢饭碗 / 让人变懒",
+        "value": ""
+      },
+      {
+        "star": true,
+        "label": "骂人的底线在哪（什么话你不说）",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "争论时你的习惯（讲道理 / 讲自己的经历 / 直接呛 / 会让一步）",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "一定会争到底的话题",
+        "value": ""
+      },
+      {
+        "star": false,
+        "label": "一听就想翻白眼的话",
+        "value": ""
+      }
+    ]
+  }
+]</script>
+<script>
+(function () {
+  var KEY = 'profile-editor.v1';
+  var data = JSON.parse(document.getElementById('seed').textContent);
+
+  var saved = null;
+  try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (saved && saved.length === data.length) data = saved;
+
+  var nav = document.getElementById('nav');
+  var main = document.getElementById('main');
+  var stat = document.getElementById('stat');
+  var toastEl = document.getElementById('toast');
+  var areas = [];
+
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { toastEl.classList.remove('on'); }, 1600);
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {}
+    count();
+  }
+
+  function count() {
+    var total = 0, filled = 0;
+    data.forEach(function (s) { s.fields.forEach(function (f) { total++; if (f.value.trim()) filled++; }); });
+    stat.innerHTML = '已填 <b>' + filled + '</b> / ' + total;
+  }
+
+  function grow(el) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 'px'; }
+
+  data.forEach(function (sec, si) {
+    var a = document.createElement('a');
+    a.textContent = sec.title;
+    a.href = '#s' + si;
+    nav.appendChild(a);
+
+    var section = document.createElement('section');
+    section.id = 's' + si;
+    var h2 = document.createElement('h2');
+    h2.textContent = sec.title;
+    section.appendChild(h2);
+
+    sec.fields.forEach(function (f) {
+      var row = document.createElement('div');
+      row.className = 'f';
+      var lab = document.createElement('label');
+      if (f.star) {
+        var s = document.createElement('span');
+        s.className = 's';
+        s.textContent = '★';
+        lab.appendChild(s);
+      }
+      lab.appendChild(document.createTextNode(f.label));
+      var ta = document.createElement('textarea');
+      ta.rows = 1;
+      ta.placeholder = '还没填';
+      ta.value = f.value || '';
+      ta.addEventListener('input', function () {
+        f.value = ta.value;
+        row.classList.toggle('empty', !ta.value.trim());
+        grow(ta);
+        save();
+      });
+      row.className += f.value.trim() ? '' : ' empty';
+      row.appendChild(lab);
+      row.appendChild(ta);
+      section.appendChild(row);
+      areas.push(ta);
+    });
+
+    main.appendChild(section);
+  });
+
+  window.addEventListener('load', function () {
+    areas.forEach(function (ta) { grow(ta); });
+    count();
+  });
+
+  function toMarkdown() {
+    var out = ['# 个人事实一览（数字分身的唯一事实源）', '', '---', ''];
+    data.forEach(function (sec) {
+      out.push('## ' + sec.title, '');
+      sec.fields.forEach(function (f) {
+        out.push('- ' + (f.star ? '★ ' : '') + f.label + ' → ' + (f.value.trim() || ''));
+      });
+      out.push('');
+    });
+    return out.join('\n');
+  }
+
+  // ── 保存到线上（写 twin_profile，分身下次请求就能读到）──────────
+  var ENDPOINT = 'https://gukgiytokqmrnhlsrgzl.supabase.co/functions/v1/twin-profile-save';
+  var statusEl = document.getElementById('pushStatus');
+  var pushBtn = document.getElementById('push');
+
+  function setStatus(t) { statusEl.textContent = t; }
+
+  function getKey(force) {
+    var k = '';
+    try { k = localStorage.getItem('twin.admin') || ''; } catch (e) {}
+    if (!k || force) {
+      var v = prompt('粘贴管理口令（只存在这台电脑，docs/twin-admin-key.txt 里也有）');
+      if (v) { k = v.trim(); try { localStorage.setItem('twin.admin', k); } catch (e) {} }
+    }
+    return k;
+  }
+
+  async function pushOnline() {
+    var k = getKey(false);
+    if (!k) { toast('没填口令，没保存'); return; }
+    pushBtn.disabled = true;
+    pushBtn.textContent = '保存中…';
+    try {
+      var res = await fetch(ENDPOINT, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-twin-key': k },
+        body: JSON.stringify({ content: toMarkdown() })
+      });
+      var j = await res.json().catch(function () { return {}; });
+      if (res.ok && j.ok) {
+        setStatus('已上线 · ' + new Date(j.at).toLocaleTimeString());
+        toast('已上线，分身现在就用新资料');
+      } else if (j.error === '口令不对') {
+        try { localStorage.removeItem('twin.admin'); } catch (e) {}
+        setStatus('口令不对');
+        toast('口令不对，再点一次重填');
+      } else {
+        setStatus('失败：' + (j.error || res.status));
+        toast('保存失败');
+      }
+    } catch (e) {
+      setStatus('网络失败');
+      toast('网络失败');
+    } finally {
+      pushBtn.disabled = false;
+      pushBtn.textContent = '保存到线上';
+    }
+  }
+
+  pushBtn.addEventListener('click', pushOnline);
+  pushBtn.addEventListener('contextmenu', function (ev) {
+    ev.preventDefault();
+    getKey(true);
+    toast('口令已更新');
+  });
+
+  document.getElementById('export').addEventListener('click', function () {
+    var blob = new Blob([toMarkdown()], { type: 'text/markdown;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'profile.md';
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 3000);
+    toast('已下载 profile.md');
+  });
+
+  document.getElementById('copy').addEventListener('click', function () {
+    var txt = toMarkdown();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () { toast('已复制到剪贴板'); },
+        function () { toast('复制失败，用「导出」吧'); });
+    } else { toast('这个浏览器不让复制，用「导出」吧'); }
+  });
+
+  document.getElementById('reset').addEventListener('click', function () {
+    if (!confirm('清空浏览器里的修改，回到初始内容？')) return;
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Kaushan+Script&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="twin.css?v=20261213a" />
 </head>
 <body>
 
@@ -165,11 +166,32 @@
       </div>
     </section>
 
-    <!-- ============ 4. 数字分身（敬请期待） ============ -->
+    <!-- ============ 4. 数字分身（终端式对话） ============ -->
     <section class="section" id="digital-twin">
       <div class="container digital-twin">
         <h2 class="digital-twin-title">数字分身</h2>
-        <p class="digital-twin-coming">敬请期待！</p>
+        <p class="twin-lead">一个用他的口吻回答问题的 AI 分身。知道的不多，但不会编。</p>
+
+        <div class="twin" id="twin">
+          <div class="twin-bar">
+            <span class="twin-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="twin-path">yangtze@portfolio:~$</span>
+            <span class="twin-badge">AI 分身 · 非本人</span>
+          </div>
+
+          <div class="twin-log" id="twinLog" role="log" aria-live="polite" aria-label="和数字分身的对话"></div>
+
+          <div class="twin-chips" id="twinChips"></div>
+
+          <form class="twin-input" id="twinForm">
+            <span class="twin-caret" aria-hidden="true">›</span>
+            <input id="twinText" type="text" maxlength="200" autocomplete="off"
+                   placeholder="问点什么，比如「你几点睡」" aria-label="输入你的问题" />
+            <button class="twin-send" id="twinSend" type="submit" aria-label="发送">↑</button>
+          </form>
+
+          <p class="twin-foot" id="twinFoot"></p>
+        </div>
       </div>
       <div class="hobby-divider" aria-hidden="true"></div>
     </section>
@@ -260,5 +282,6 @@
 
   <script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
   <script src="app.js"></script>
+  <script src="twin.js?v=20261213a"></script>
 </body>
 </html>

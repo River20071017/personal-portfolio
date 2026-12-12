@@ -1,2 +1,21 @@
+# 本地密钥（绝不入库）
+scripts/.sbpat
+docs/twin-admin-key.txt
 .env
+.env.*
+
+# 私人聊天样本
+docs/真实对话*.txt
+docs/真实对话*.md
+
+# 测试产物
+docs/twin-eval.json
+docs/twin-test.json
+
+# Supabase CLI 临时文件
+supabase/.temp/
+
+# 系统
 .DS_Store
+Thumbs.db
+node_modules/

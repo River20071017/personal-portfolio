@@ -1,0 +1,6 @@
+# 本地连接的项目（CLI 用，不含任何密钥）
+project_id = "gukgiytokqmrnhlsrgzl"
+
+[functions.twin-chat]
+# 访客是匿名的：关掉 JWT 校验，否则浏览器调用一律 401
+verify_jwt = false

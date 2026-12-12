@@ -455,8 +455,10 @@ taozheAudio.addEventListener('error', () => {
 
 // ============ 反馈弹窗：本页局部窗口 ============
 // Supabase 配置：feedback 表已开启 RLS，匿名用户仅允许插入（INSERT）
-const SUPABASE_URL = 'https://lpkudvjklxmnjzydcppa.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxwa3VkdmprbHhtbmp6eWRjcHBhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1MDExMDcsImV4cCI6MjEwNzA3NzEwN30.7xmCldF6Z9gjEQM2Vu-TJk8CoSwyniM2kZ1TOj1_QsY';
+// 2026-12-12 已迁到新项目（旧的 lpkudvjklxmnjzydcppa 已被删除）
+// 这里用的是新版 publishable key，本来就是公开给前端的
+const SUPABASE_URL = 'https://gukgiytokqmrnhlsrgzl.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_0o1dG78UAtadHAVvqDadHA_TibWDckN';
 const SITE_VERSION = 'v3';
 
 const feedbackBtn = document.getElementById('feedbackBtn');
@@ -534,7 +536,14 @@ if (feedbackBtn && feedbackModal) {
         setTimeout(closeFeedback, 1200); // 短暂展示成功提示后自动关闭
       } catch (err) {
         console.error('反馈提交失败：', err);
-        setStatus('发送失败，请检查网络后重试（内容未丢失）', false);
+        // 区分"访客断网"和"后端没接通"：至少别让人以为是自己网卡了
+        const offline = (typeof navigator !== 'undefined' && navigator.onLine === false);
+        setStatus(
+          offline
+            ? '网络好像断了，检查一下再发（内容还留着）'
+            : '发送失败，可以直接邮件联系 yangzijiangofficial@qq.com（内容还留着）',
+          false
+        );
       } finally {
         feedbackSend.disabled = false;
         feedbackSend.textContent = '发送反馈';
