@@ -11,7 +11,7 @@
 | `index.html` | 主页面（入场幕布 / Hero / 兴趣爱好 / 项目 / 数字分身 / 联系我） |
 | `projects.html` / `feedback.html` | 项目页、反馈页 |
 | `style.css` / `app.js` | 主样式与交互（幕布、滚动动画、音乐播放器、反馈弹窗） |
-| `twin.html` / `twin.css` / `twin.js` | 数字分身对话页 |
+| `twin.css` / `twin.js` | 数字分身对话面板（挂在首页 `#digital-twin` 区块） |
 | `supabase/functions/twin-chat/index.ts` | 分身后端（Supabase Edge Function，接 DeepSeek） |
 | `docs/profile.md` | 数字分身的个人资料（人格来源） |
 | `docs/twin-deploy.md` | 部署与同步的操作手册 |
