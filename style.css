@@ -494,6 +494,43 @@ main {
   }
 }
 
+/* 窄屏导航：整条横向滑动，别再挤成一列竖排 */
+@media (max-width: 900px) {
+  .nav {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .nav-brand {
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .nav-list {
+    justify-self: stretch;
+    justify-content: flex-start;
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .nav-list::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-list a {
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .nav-feedback {
+    padding: 7px 12px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+}
+
 /* ============ 2. 兴趣爱好（中央聚焦轮播） ============ */
 .hobby-section {
   padding-top: 140px;
